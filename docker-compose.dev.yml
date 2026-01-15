@@ -7,35 +7,51 @@ volumes:
   local_bin:
   home_dir:
 
+x-ckan-dev: &ckan-dev-base
+  build:
+    context: ckan/
+    dockerfile: Dockerfile.dev
+    args:
+      - TZ=${TZ}
+      - CKAN_VERSION_MAJOR=${CKAN_VERSION_MAJOR}
+      - CKAN_VERSION_MINOR=${CKAN_VERSION_MINOR}
+  env_file:
+    - .env.dev
+  links:
+    - db
+    - solr
+    - redis
+  restart: unless-stopped
+  volumes:
+    - ckan_storage:/var/lib/ckan
+    - ./src:/srv/app/src_extensions
+    - pip_cache:/root/.cache/pip
+    - site_packages:/usr/local/lib/python3.10/site-packages
+    - local_bin:/usr/local/bin
+    - home_dir:/srv/app/
+
 services:
 
   ckan-dev:
-    build:
-      context: ckan/
-      dockerfile: Dockerfile.dev
-      args:
-        - TZ=${TZ}
-    env_file:
-      - .env
-    links:
-      - db
-      - solr
-      - redis
+    <<: *ckan-dev-base
     ports:
       - "0.0.0.0:${CKAN_PORT_HOST}:5000"
-    volumes:
-      - ckan_storage:/var/lib/ckan
-      - ./src:/srv/app/src_extensions
-      - pip_cache:/root/.cache/pip
-      - site_packages:/usr/local/lib/python3.10/site-packages
-      - local_bin:/usr/local/bin
-      - home_dir:/srv/app/
-    restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:5000"]
       interval: 60s
       timeout: 10s
       retries: 3
+
+  datastore-plus:
+    <<: *ckan-dev-base
+    ports:
+      - "0.0.0.0:1234:5000"
+    command: ["ckan", "-c", "/srv/app/ckan.ini", "datastore-plus", "proxy", "5000", "--proxy-host", "0.0.0.0"]
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/5000' || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
 
   datapusher:
     image: ckan/ckan-base-datapusher:${DATAPUSHER_VERSION}
@@ -49,6 +65,8 @@ services:
   db:
     build:
       context: postgresql/
+    ports:
+      - 5432:5432
     environment:
       - POSTGRES_USER
       - POSTGRES_PASSWORD

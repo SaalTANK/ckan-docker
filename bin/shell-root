@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+
+set -e
+
+./bin/compose exec -u0 ckan-dev bash "$@"
