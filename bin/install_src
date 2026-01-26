@@ -2,4 +2,4 @@
 
 set -e
 
-./bin/compose run -u root ckan-dev ./install_src.sh
+./bin/compose run -u root ckan ./install_src.sh

@@ -7,7 +7,7 @@ volumes:
   local_bin:
   home_dir:
 
-x-ckan-dev: &ckan-dev-base
+x-ckan: &ckan-base
   build:
     context: ckan/
     dockerfile: Dockerfile.dev
@@ -17,10 +17,6 @@ x-ckan-dev: &ckan-dev-base
       - CKAN_VERSION_MINOR=${CKAN_VERSION_MINOR}
   env_file:
     - .env.dev
-  links:
-    - db
-    - solr
-    - redis
   restart: unless-stopped
   volumes:
     - ckan_storage:/var/lib/ckan
@@ -29,13 +25,21 @@ x-ckan-dev: &ckan-dev-base
     - site_packages:/usr/local/lib/python3.10/site-packages
     - local_bin:/usr/local/bin
     - home_dir:/srv/app/
+    - ./ckan/setup/start_ckan_development.sh.override:/srv/app/start_ckan_development.sh
 
 services:
 
-  ckan-dev:
-    <<: *ckan-dev-base
+  ckan:
+    <<: *ckan-base
     ports:
       - "0.0.0.0:${CKAN_PORT_HOST}:5000"
+    depends_on:
+      db:
+        condition: service_healthy
+      solr:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO", "/dev/null", "http://localhost:5000"]
       interval: 60s
@@ -43,12 +47,17 @@ services:
       retries: 3
 
   datastore-plus:
-    <<: *ckan-dev-base
+    <<: *ckan-base
     ports:
       - "0.0.0.0:1234:5000"
+    depends_on:
+      # only depends on the CKAN container as it requires the same prerun etc.
+      # other services are already included in that one
+      ckan:
+        condition: service_healthy
     command: ["ckan", "-c", "/srv/app/ckan.ini", "datastore-plus", "proxy", "5000", "--proxy-host", "0.0.0.0"]
     healthcheck:
-      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/5000' || exit 1"]
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/localhost/6000' || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 5

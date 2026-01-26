@@ -2,4 +2,4 @@
 
 set -e
 
-./bin/compose exec ckan-dev bash "$@"
+./bin/compose exec ckan bash "$@"

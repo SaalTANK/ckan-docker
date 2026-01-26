@@ -10,5 +10,5 @@ else
 fi
 
 ./bin/compose exec -u "$USERGROUP" \
-	-e HOME=/srv/app/src_extensions ckan-dev ckan generate extension \
+	-e HOME=/srv/app/src_extensions ckan ckan generate extension \
 	--output-dir /srv/app/src_extensions

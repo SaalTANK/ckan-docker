@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+
+set -e
+ROOT="$(dirname ${BASH_SOURCE[0]})/.."
+
+export $(grep '^CKAN_VERSION_' "${ROOT}/.env.dev" | xargs)
+
+docker build \
+    -t tmp/tmp_ckan \
+    -f ${ROOT}/ckan/Dockerfile.dev \
+    --build-arg CKAN_VERSION_MAJOR="$CKAN_VERSION_MAJOR" \
+    --build-arg CKAN_VERSION_MINOR="$CKAN_VERSION_MINOR" \
+    ${ROOT}/ckan
+
+docker create --name tmp_ckan --env-file "${ROOT}/.env.dev" tmp/tmp_ckan
+
+docker cp tmp_ckan:/srv/app/start_ckan_development.sh ${ROOT}/ckan/setup/$CKAN_VERSION_MAJOR-$CKAN_VERSION_MINOR-start_ckan_development.sh
+docker cp tmp_ckan:/srv/app/start_ckan.sh ${ROOT}/ckan/setup/$CKAN_VERSION_MAJOR-$CKAN_VERSION_MINOR-start_ckan.sh
+
+docker rm tmp_ckan
+docker rmi tmp/tmp_ckan

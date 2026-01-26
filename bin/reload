@@ -2,5 +2,5 @@
 
 set -e
 
-./bin/compose exec ckan-dev \
+./bin/compose exec ckan \
 	bash -c 'kill $(ls -l /proc/*/exe | grep bin/python | grep -Po '"'"'/proc/\K[^/]*'"'"')'
