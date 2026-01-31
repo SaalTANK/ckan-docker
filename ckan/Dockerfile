@@ -1,4 +1,4 @@
-FROM ckan/ckan-base:2.11
+FROM ckan/ckan-base:${CKAN_VERSION_MAJOR}.${CKAN_VERSION_MINOR}
 
 # Install any extensions needed by your CKAN instance
 # See Dockerfile.dev for more details and examples

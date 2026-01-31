@@ -1,4 +1,6 @@
-FROM ckan/ckan-dev:2.11
+ARG CKAN_VERSION_MAJOR=2
+ARG CKAN_VERSION_MINOR=11
+FROM ckan/ckan-dev:${CKAN_VERSION_MAJOR}.${CKAN_VERSION_MINOR}
 
 # Install any extensions needed by your CKAN instance
 # - Make sure to add the plugins to CKAN__PLUGINS in the .env file
